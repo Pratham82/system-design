@@ -39,8 +39,19 @@ Main course: [Grokking System Design Fundamentals](https://www.designgurus.io/co
 - [ ] In-Memory Cache
 - [ ] Notification Service
 
+## Studying with Claude Code
+
+Start `claude` in this folder, then:
+
+- `/learn` picks up the next chapter, or `/learn caching` for a topic. It asks questions more than it explains.
+- `/mock url shortener` runs a practice interview and scores it.
+- `/wrap-up` saves the session.
+
+Say `show progress`, `harder`, `easier` or `just tell me` at any point. The questioning style is adapted from Jane Street's [socratic-tutor](https://github.com/janestreet/agent_skills/blob/master/socratic-tutor/SKILL.md).
+
 ## What's here
 
+- `progress/`: [skill map](progress/SKILL-MAP.md) and [review schedule](progress/REVIEW.md)
 - `Notes/`: course notes, one file per topic. `status: to-rewrite` means I still have to write it in my own words.
 - `Misc questions/`: single questions worth remembering.
 - [Frontend system design framework](System%20design%20Framework.md)
