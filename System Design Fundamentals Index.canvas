@@ -1,0 +1,23 @@
+{
+	"nodes":[
+		{"id":"b7b5040c3c37546e","type":"file","file":"Notes/Fundamentals of System Design course/Load balancing.md","x":-460,"y":140,"width":280,"height":50},
+		{"id":"5064a0c954ef3553","type":"text","text":"Fundamentals of system Design","x":0,"y":-200,"width":375,"height":66},
+		{"id":"0721a3b13fb0a849","type":"file","file":"Notes/Fundamentals of System Design course/Distributed systems/Availability.md","x":240,"y":700,"width":221,"height":55},
+		{"id":"75af2174bd918db4","type":"file","file":"Notes/Fundamentals of System Design course/Distributed systems/Latency and performance.md","x":523,"y":705,"width":398,"height":50},
+		{"id":"c2ea8ba862cfcd48","x":1440,"y":710,"width":467,"height":50,"type":"file","file":"Notes/Fundamentals of System Design course/Distributed systems/Monitoring and Observability.md"},
+		{"id":"23ded92ae2f493e4","x":969,"y":710,"width":471,"height":50,"type":"file","file":"Notes/Fundamentals of System Design course/Distributed systems/Concurrency and Coordination.md"},
+		{"id":"65db38778da46c3a","type":"file","file":"Notes/Fundamentals of System Design course/Distributed systems/Scalability.md","x":-32,"y":705,"width":220,"height":50},
+		{"id":"ba23919d65d1b2d9","type":"file","file":"Notes/Fundamentals of System Design course/Key characteristics of distributed systems.md","x":293,"y":106,"width":429,"height":84},
+		{"id":"e3b7afd683422d76","type":"file","file":"Notes/Fundamentals of System Design course/API Gateway.md","x":0,"y":98,"width":240,"height":50}
+	],
+	"edges":[
+		{"id":"15a54e259bbf79ef","fromNode":"5064a0c954ef3553","fromSide":"bottom","toNode":"b7b5040c3c37546e","toSide":"top"},
+		{"id":"a72e07abc32b58e3","fromNode":"5064a0c954ef3553","fromSide":"bottom","toNode":"e3b7afd683422d76","toSide":"top"},
+		{"id":"667d7ed3e7d009ab","fromNode":"5064a0c954ef3553","fromSide":"bottom","toNode":"ba23919d65d1b2d9","toSide":"top"},
+		{"id":"f7aee5c3bcd70479","fromNode":"ba23919d65d1b2d9","fromSide":"bottom","toNode":"65db38778da46c3a","toSide":"top"},
+		{"id":"a8413a92de49d964","fromNode":"ba23919d65d1b2d9","fromSide":"bottom","toNode":"0721a3b13fb0a849","toSide":"top"},
+		{"id":"8b87447122c7f29c","fromNode":"ba23919d65d1b2d9","fromSide":"bottom","toNode":"75af2174bd918db4","toSide":"top"},
+		{"id":"7e8e204e313e7d62","fromNode":"ba23919d65d1b2d9","fromSide":"bottom","toNode":"23ded92ae2f493e4","toSide":"top"},
+		{"id":"46e98f0eed9f2fb7","fromNode":"ba23919d65d1b2d9","fromSide":"bottom","toNode":"c2ea8ba862cfcd48","toSide":"top"}
+	]
+}
