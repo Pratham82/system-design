@@ -52,6 +52,7 @@ Say `show progress`, `harder`, `easier` or `just tell me` at any point. The ques
 ## What's here
 
 - `progress/`: [skill map](progress/SKILL-MAP.md) and [review schedule](progress/REVIEW.md)
+- [Course index](Notes/Fundamentals%20of%20System%20Design%20course/0.%20Index.md): every chapter and lesson in the main course, with links.
 - `Notes/`: course notes, one file per topic. `status: to-rewrite` means I still have to write it in my own words.
 - `Misc questions/`: single questions worth remembering.
 - [Frontend system design framework](System%20design%20Framework.md)
