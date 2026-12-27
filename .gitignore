@@ -1,3 +1,6 @@
 .DS_Store
 .obsidian/workspace*
 .trash/
+
+# Frames from other people's videos: kept local, this repo is public
+Resources/System design in 16 minutes/screenshots/

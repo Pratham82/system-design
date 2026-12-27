@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System design basics</title>
+<meta name="claude:search" content="An interactive study page on system design basics. Add a cache, search engine or queue to a simple diagram and break boxes, compare reliability, scalability and maintainability, watch one shared failure spread, step through a race condition, and simulate a staged rollout. Looks like a clean lab notebook with controls.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0e141b);--panel:light-dark(#fff,#161e28);--ink:light-dark(#14202e,#e6edf5);--muted:light-dark(#526274,#9aabbd);--line:light-dark(#cfd8e2,#2f3c4b);--accent:light-dark(#2457d6,#7fa2ff);--ok:light-dark(#12783f,#3fcf86);--bad:light-dark(#c62f2f,#ff7b7b);--warn:light-dark(#96600f,#e8b04a);--on:light-dark(#fff,#0e141b);--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:960px;margin:0 auto;padding:32px 16px 80px}
+h1,h2{line-height:1.12;margin:0;text-wrap:balance}h1{font-size:clamp(32px,6vw,46px)}h2{font-size:28px;margin-bottom:8px}h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}.lede,.cap{color:var(--muted)}.lede{margin-top:10px;font-size:17px}.cap{font-size:14px;margin:12px 0 0}
+a{color:var(--accent)}nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:18px 0 0}nav a{flex:none;font-weight:500}
+section{margin-top:52px}.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
+button,select,input[type=text],input[type=number]{font:500 16px/1.2 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:10px 14px;min-height:44px;max-width:100%}
+button{cursor:pointer}button.go,button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}button:disabled{opacity:.45}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}label{font-size:15px;display:inline-flex;align-items:center;gap:8px;min-height:44px;flex-wrap:wrap}
+label:has([type=checkbox]){flex-wrap:nowrap}input[type=checkbox]{flex:none}input[type=range]{accent-color:var(--accent);width:170px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.stats b{display:block;font:500 24px/1.2 var(--mono)}.stats span{font-size:14px;color:var(--muted)}
+.ok{color:var(--ok)!important}.bad{color:var(--bad)!important}.warn{color:var(--warn)!important}.msg{font-weight:600;margin:12px 0 0;min-height:1.5em}
+code,.mono{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
+.bars{display:grid;grid-template-columns:minmax(76px,auto) minmax(0,1fr) minmax(64px,auto);gap:8px 10px;align-items:center;font-size:14px}.bars i{display:block;height:20px;border-radius:4px;background:var(--accent);transition:width .3s}.bars .t{background:var(--bg);border-radius:4px;overflow:hidden}.bars .n{text-align:right;font-family:var(--mono)}
+.scroll{overflow-x:auto}svg{display:block;width:100%;height:auto}svg text{font:500 14px "IBM Plex Sans",system-ui,sans-serif;fill:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
+ol.log{margin:12px 0 0;padding-left:24px;font-size:15px}ol.log li{margin-bottom:5px;color:var(--muted)}ol.log li:last-child{color:var(--ink);font-weight:500}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>System design basics</h1><p class="lede">Break a system on purpose, then ship a bug to it. Covers lessons 1 to 4: the basic diagram, the three goals, why systems break and safe rollouts.</p>
+<nav aria-label="Sections"><a href="#diagram">The basic diagram</a><a href="#goals">Three goals</a><a href="#breaks">Why systems break</a><a href="#rollout">Safe rollouts</a></nav></header>
+<section id="diagram"><h2>Every system starts as one picture</h2><p>Add a piece, then break a box. For each box ask what a user would still be able to do.</p>
+<div class="card"><div class="row" id="parts"><label><input type="checkbox" id="pc" checked>Cache</label><label><input type="checkbox" id="ps">Search engine</label><label><input type="checkbox" id="pq">Queue and worker</label></div>
+<div class="scroll"><svg id="dg" viewBox="0 0 760 270" style="min-width:560px" role="img" aria-label="User, app server, optional cache, search engine and queue, and the database"></svg></div>
+<div class="row" style="margin-top:12px"><label for="kill">Break this box</label><select id="kill"></select></div>
+<div id="fx" class="two"></div></div></section>
+<section id="goals"><h2>Three goals pull against each other</h2><p>Pick a design decision. Bars to the right help that goal, bars to the left hurt it.</p>
+<div class="card"><div class="row"><label for="dec">Decision</label><select id="dec"></select></div><div id="gb"></div><p class="msg" id="gm"></p><p class="cap">The bar sizes are a judgement, not a measurement. Try to argue against them.</p></div></section>
+<section id="breaks"><h2>One shared part can take everything down</h2><p>Services call the ones below them. Click any box to break it and watch the failure travel up.</p>
+<div class="card"><div class="scroll"><svg id="dep" viewBox="0 0 760 290" style="min-width:560px" role="group" aria-label="Service dependency graph"></svg></div><div class="row" style="margin-top:12px"><label><input type="checkbox" id="fb">Product page has a fallback: saved prices when Pricing is down</label></div><p class="msg" id="dm"></p></div>
+<div class="card"><h3>A race condition, step by step</h3><p>A simplified version of the October 2025 AWS outage. Two workers update the same DNS record, and one of them is running late.</p>
+<div class="row"><button id="rs" class="go">Next step</button><button id="rr">Reset</button></div><div class="two"><div>DNS record<br><b id="rec" class="mono"></b></div><div>Plans that exist<br><b id="plans" class="mono"></b></div></div><ol class="log" id="rl"></ol></div></section>
+<section id="rollout"><h2>Staged rollouts limit the damage</h2><p>You ship a release with a hidden bug. Each square is 1% of your users.</p>
+<div class="card"><div class="row"><label for="strat">Rollout</label><select id="strat"><option value="100">Everyone at once</option><option value="5,20,50,100" selected>5%, 20%, 50%, 100%</option><option value="1,10,50,100">1%, 10%, 50%, 100%</option></select><label>Monitoring notices after <input type="range" id="det" min="2" max="45" value="8"><span id="detv" class="mono"></span></label><label>Rollback takes <input type="range" id="rb" min="1" max="60" value="5"><span id="rbv" class="mono"></span></label></div>
+<button id="ship" class="go">Ship it</button><div id="users" role="img" aria-label="100 squares, each 1% of users" style="display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin-top:14px"></div>
+<div class="stats"><div><b id="uT"></b><span>minutes since release</span></div><div><b id="uA"></b><span>users on the bad version</span></div><div><b id="uM"></b><span>bad minutes per 100 users</span></div></div><p class="msg" id="um"></p><p class="cap">Each stage lasts 10 minutes. One minute passes per tick. Slow monitoring cancels most of the benefit of stages: set it to 45 minutes and ship again.</p></div></section>
+<p class="cap" style="margin-top:44px">Study page based on <a href="https://www.youtube.com/watch?v=v3yiCJl77U8">an Eric Tech video on system design</a>. Models are simplified and sample numbers are made up unless a source is named.</p>
+</main>
+<script>{const $=i=>document.getElementById(i);
+const box=(k,x,y,w,t,s='')=>`<g data-k="${k}"><rect x="${x}" y="${y}" width="${w}" height="46" rx="8" fill="var(--panel)" stroke="${s=='d'?'var(--bad)':'var(--ink)'}" stroke-width="${s=='d'?3:1.5}" ${s=='d'?'stroke-dasharray="6 4"':''}/><text x="${x+w/2}" y="${y+28}" text-anchor="middle" ${s=='d'?'style="fill:var(--bad)"':''}>${t}${s=='d'?' ✕':''}</text></g>`;
+const ln=(a,b,c,d,bad)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${bad?'var(--bad)':'var(--muted)'}" stroke-width="2" ${bad?'stroke-dasharray="5 5"':''}/>`;
+const draw=()=>{const c=$('pc').checked,s=$('ps').checked,q=$('pq').checked;let o=[['','Nothing'],['app','App server'],['db','Database']];if(c)o.push(['cache','Cache']);if(s)o.push(['search','Search engine']);if(q)o.push(['queue','Queue']);
+const old=$('kill').value;$('kill').innerHTML=o.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');$('kill').value=o.some(x=>x[0]==old)?old:'';const k=$('kill').value,d=x=>k==x?'d':'';
+$('dg').innerHTML=ln(90,135,170,135,k=='app')+ln(300,135,610,135,k=='db'||k=='app')+(s?ln(300,125,370,55,d('search')):'')+(q?ln(300,145,370,215,d('queue'))+ln(500,215,610,215,d('queue')):'')+box('u',10,112,80,'User')+box('app',170,112,130,'App server',d('app'))+(c?box('cache',385,112,110,'Cache',d('cache')):'')+box('db',610,112,130,'Database',d('db'))+(s?box('search',370,32,130,'Search engine',d('search')):'')+(q?box('queue',370,192,130,'Queue',d('queue'))+box('w',610,192,130,'Worker'):'');
+const F=['bad','Fails'],W=['warn','Degraded'],O=['ok','Works'];let v,z,m;
+if(k=='app')v=z=m=[...F,'Only one app server, so nothing answers. This is a single point of failure.'];else{
+v=k=='db'?(c?[...W,'Popular profiles still load from the cache, maybe stale. Anything not cached fails.']:[...F,'No other copy of the data.']):k=='cache'?[...W,'Reads fall back to the database. Slower, and the database suddenly gets all the traffic.']:c?[...O,'Fast. Repeat reads never reach the database.']:[...O,'Every view reads the database.'];
+z=s?(k=='search'?[...F,'Search is down, but the rest of the app is fine.']:k=='db'?[...W,'Results still appear. Opening one may fail.']:[...O,'One lookup in the search index.']):k=='db'?[...F,'Search runs on the database.']:[...W,'The database scans text row by row. Fine when small, slow when large.'];
+m=k=='db'?[...F,'The new account cannot be saved.']:q?(k=='queue'?[...W,'The account is saved but the email job has nowhere to go. You need a plan for this.']:[...O,'Account saved, user answered at once, worker sends the email later.']):[...W,'It works, but the user waits while the email is sent.'];}
+$('fx').innerHTML=[['View a profile',v],['Search people',z],['Sign up, get an email',m]].map(([t,r])=>`<div><h3>${t}: <span class="${r[0]}">${r[1]}</span></h3><p class="cap" style="margin:0">${r[2]}</p></div>`).join('')};
+['pc','ps','pq','kill'].forEach(i=>$(i).onchange=draw);draw();
+const D=[['Add 10 more app servers',[1,3,-2],'More room and spare machines, but more parts that can fail and more to look after.'],['Add a cache',[-1,3,-2],'Reads get cheap. Now you own stale data and the question of when to clear it.'],['Split into microservices early',[-2,2,-3],'Each part can scale alone, but function calls become network calls that can fail.'],['Add tests and a staging environment',[3,0,2],'Fewer bad releases and safer changes. It costs time, not one of these goals.'],['One huge server',[-2,1,3],'Very simple to run. One failure stops everything, and there is a size limit.'],['Skip monitoring to ship faster',[-3,0,-2],'Users find the problems first, and you debug blind.']];
+$('dec').innerHTML=D.map((d,i)=>`<option value="${i}">${d[0]}</option>`).join('');const gd=()=>{const d=D[$('dec').value];$('gb').innerHTML=['Reliable','Scalable','Maintainable'].map((n,i)=>{const v=d[1][i],w=Math.abs(v)/3*50;return `<div style="display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;margin-bottom:10px"><span>${n}</span><div style="position:relative;height:28px;background:var(--bg);border-radius:5px"><i style="position:absolute;top:0;bottom:0;${v<0?'right':'left'}:50%;width:${w}%;background:var(--${v<0?'bad':'ok'});transition:width .3s;border-radius:4px"></i><i style="position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink)"></i></div></div>`}).join('');$('gm').textContent=d[2]};$('dec').onchange=gd;gd();
+const N={web:['Web app',310,10,['product','cart','login']],product:['Product page',60,82,['pricing','db']],cart:['Cart',310,82,['pricing','db']],login:['Login',560,82,['db']],pricing:['Pricing',185,154,['db']],db:['Database',310,230,['dns']],dns:['DNS',560,230,[]]};let br='';
+const dep=()=>{const bad={};const fail=k=>k in bad?bad[k]:bad[k]=k==br||N[k][3].some(j=>fail(j)&&!(k=='product'&&j=='pricing'&&$('fb').checked&&!fail('db')));Object.keys(N).filter(k=>k!='web').forEach(fail);const dn=['product','cart','login'].filter(k=>bad[k]);bad.web=br=='web'||dn.length==3;
+$('dep').innerHTML=Object.entries(N).flatMap(([k,n])=>n[3].map(j=>ln(n[1]+70,n[2]+46,N[j][1]+(k=='db'?0:70),N[j][2]+(k=='db'?23:0),bad[j]))).join('')+Object.entries(N).map(([k,n])=>box(k,n[1],n[2],140,n[0],bad[k]?'d':'')).join('');
+$('dep').querySelectorAll('g').forEach(g=>{g.setAttribute('tabindex',0);g.setAttribute('role','button');g.setAttribute('aria-label','Break '+N[g.dataset.k][0]);g.style.cursor='pointer';const h=()=>{br=br==g.dataset.k?'':g.dataset.k;dep()};g.onclick=h;g.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();h()}}});
+const c=Object.values(bad).filter(Boolean).length;$('dm').textContent=br?`${N[br][0]} broke. ${c} of 7 boxes are now failing.`:'Everything is healthy. Click a box to break it. Try DNS, then Pricing.'};$('fb').onchange=dep;dep();
+const R=[['Worker A picks up plan 1, then stalls.','plan 1 (old)','1'],['Worker B picks up the newer plan 2 and applies it.','plan 2','1, 2'],['Worker A wakes up. Its check that "plan 1 is newest" is out of date, but it applies plan 1 anyway.','plan 1 (old, overwrites plan 2)','1, 2'],['Worker B cleans up old plans. Plan 1 looks old, so it is deleted.','empty','2'],['The record now points at nothing. New connections to the database fail, and so does everything that depends on it.','empty','2']];let ri=0;const race=()=>{$('rec').textContent=ri?R[ri-1][1]:'plan 0';$('plans').textContent=ri?R[ri-1][2]:'0, 1';$('rl').innerHTML=R.slice(0,ri).map(r=>`<li>${r[0]}</li>`).join('');$('rs').disabled=ri==R.length};$('rs').onclick=()=>{ri++;race()};$('rr').onclick=()=>{ri=0;race()};race();
+$('users').innerHTML='<i style="aspect-ratio:1;border-radius:3px;background:var(--line)"></i>'.repeat(100);let tm;const show=(t,a,m,rolled)=>{[...$('users').children].forEach((e,i)=>e.style.background=i<a?'var(--bad)':rolled?'var(--ok)':'var(--line)');$('uT').textContent=t;$('uA').textContent=a+'%';$('uM').textContent=m.toLocaleString('en-US')};
+const lab=()=>{$('detv').textContent=$('det').value+' min';$('rbv').textContent=$('rb').value+' min'};const rst=()=>{clearInterval(tm);lab();show(0,0,0);$('um').textContent='Ready to ship.';$('um').className='msg'};['strat','det','rb'].forEach(i=>$(i).oninput=rst);
+$('ship').onclick=()=>{rst();const st=$('strat').value.split(',').map(Number),d=+$('det').value,r=+$('rb').value;let t=0,m=0,peak=0;tm=setInterval(()=>{const a=st[Math.min(st.length-1,Math.floor(Math.min(t,d-1)/10))];if(t>=d+r){clearInterval(tm);show(t,0,m,1);$('um').textContent=`Rolled back after ${t} minutes. The bug reached ${peak}% of users.`;$('um').className='msg '+(peak>20?'bad':'ok');return}peak=Math.max(peak,a);t++;m+=a;show(t,a,m);$('um').textContent=t>d?'Alert fired. Rollout frozen, rolling back.':'Nobody on the team has noticed yet.'},70)};rst()}</script>
+</body>
+</html>
