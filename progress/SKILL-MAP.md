@@ -18,6 +18,7 @@ How well I know each topic. `/learn` and `/mock` read it, and `/wrap-up` updates
 | Databases | – | |
 | Indexes | – | |
 | Distributed messaging | – | |
+| Resilience and error handling | 1 | 2026-12-27 |
 | Running a system design interview | – | |
 | Low-level design | – | |
 
@@ -25,4 +26,4 @@ How well I know each topic. `/learn` and `/mock` read it, and `/wrap-up` updates
 
 One line per check: `YYYY-MM-DD, topic: what happened (on my own / with help / diagnostic / review pass / review fail)`
 
-- (none yet)
+- 2026-12-27, Resilience and error handling: diagnostic, weak. Named server down, slow DB, CORS, failing downstream. Missed network and timeout failures. Retry storm arithmetic and idempotency keys needed hints. Race and crash-recovery edge cases needed hints. Started timeouts at level 1 (explained, not yet checked).

@@ -5,7 +5,7 @@ tags:
   - system-design-fundamentals
   - resilience-and-error-handling
 source: design-gurus
-status: to-rewrite
+status: draft
 ---
 
 ### Resilience and Error Handling
@@ -13,7 +13,9 @@ status: to-rewrite
 Lesson: https://www.designgurus.io/course-play/grokking-system-design-fundamentals/doc/resilience-and-error-handling
 
 ### ❓ What problem does this solve?
-- 
+- If errors aren't handled, the UX is bad and the customer gets stuck on a step.
+- Without timeouts, calls that never answer hog the server's resources.
+- Retries on payments need an idempotency key.
 
 ### 🧠 Core idea (2–3 lines)
 - 
