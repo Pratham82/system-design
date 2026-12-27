@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resilience and error handling</title>
+<meta name="claude:search" content="An animated study guide to resilience and error handling in distributed systems. It shows failure points on a request path, a thread pool filling up when a call has no timeout, a retry storm, and idempotency keys with races and crash recovery as step-by-step animations. Looks like an interactive lab notebook with play, step and reset controls.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Bricolage+Grotesque:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* layout idea: one narrow column, each concept = a short claim + a live simulator below it */
+:root{
+  --bg:#f3f5f8; --panel:#ffffff; --ink:#14202e; --muted:#5b6b7d; --line:#d5dde6;
+  --accent:#2457d6; --ok:#178a4e; --bad:#d23b3b; --warn:#b7791f;
+  --font-display:"Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e141b; --panel:#161e28; --ink:#e6edf5; --muted:#8fa1b5; --line:#2a3644;
+    --accent:#6b93ff; --ok:#3fcf86; --bad:#ff6b6b; --warn:#e8b04a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e141b; --panel:#161e28; --ink:#e6edf5; --muted:#8fa1b5; --line:#2a3644;
+  --accent:#6b93ff; --ok:#3fcf86; --bad:#ff6b6b; --warn:#e8b04a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--font-body)}
+main{max-width:860px;margin:0 auto;padding:32px 16px 80px}
+h1,h2{font-family:var(--font-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(30px,6vw,44px)}
+h2{font-size:26px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:65ch}
+.lede{color:var(--muted);font-size:17px;margin-top:10px}
+.mono{font-family:var(--font-mono)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 8px}
+nav a{font:500 13px var(--font-mono);color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--panel);padding:6px 10px;border-radius:6px}
+nav a:hover,nav a:focus-visible{border-color:var(--accent);outline:2px solid transparent;box-shadow:0 0 0 2px var(--accent)}
+section{margin-top:54px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+button,select{font:500 14px var(--font-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label{font-size:14px;color:var(--muted)}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.stat{flex:1 1 140px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg)}
+.stat b{display:block;font:500 22px var(--font-mono);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.bad{color:var(--bad)} .ok{color:var(--ok)} .warn{color:var(--warn)}
+.caption{font-size:14px;color:var(--muted);margin-top:10px}
+
+/* failure map */
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stage{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px}
+.stage h3{font:600 12px var(--font-mono);text-transform:uppercase;letter-spacing:.04em;margin:0 0 8px;color:var(--muted)}
+.chip{display:block;font-size:13px;padding:5px 8px;border-radius:6px;margin-bottom:6px;border:1.5px solid var(--ok)}
+.chip.miss{border:1.5px dashed var(--warn)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* pool */
+#pool{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin-top:8px}
+#pool i{aspect-ratio:1;border-radius:3px;background:var(--line);transition:background .15s}
+#pool i.busy{background:var(--bad)}
+#poolmsg{font-weight:600;min-height:1.5em;margin-top:10px}
+
+/* retry bars */
+.bars{display:grid;grid-template-columns:70px 1fr 64px;gap:6px 10px;align-items:center;font:13px var(--font-mono)}
+.bar{height:20px;border-radius:4px;background:var(--accent);width:0;transition:width .6s ease}
+.bar.retry{background:var(--bad)}
+.bars .n{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{accent-color:var(--accent);width:180px}
+
+/* sim */
+svg{max-width:100%;height:auto;display:block}
+.node rect{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.node.crashed rect{fill:var(--bad);stroke:var(--bad)}
+.node text{fill:var(--ink);font:500 13px var(--font-body);text-anchor:middle}
+.node.crashed text{fill:#fff}
+.link{stroke:var(--line);stroke-width:2}
+.pk circle{stroke:var(--panel);stroke-width:2}
+.pk text{font:500 12px var(--font-mono);text-anchor:middle;fill:var(--ink)}
+.small{font:12px var(--font-mono);fill:var(--muted);text-anchor:middle}
+.big{font:500 13px var(--font-mono);text-anchor:middle;fill:var(--ink)}
+#log{list-style:none;margin:12px 0 0;padding:0;font-size:14px}
+#log li{padding:5px 8px;border-left:3px solid var(--line);margin-bottom:4px;color:var(--muted)}
+#log li.now{border-left-color:var(--accent);color:var(--ink);background:var(--bg)}
+#log li.alert{border-left-color:var(--bad)}
+.result{font-weight:600;margin-top:10px}
+.gaps li{margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){.bar{transition:none} #pool i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Resilience and error handling</h1>
+  <p class="lede">What went wrong in each example we worked through, drawn so you can watch it happen. Every animation has Play, Step and Reset. Step through slowly the first time.</p>
+  <nav aria-label="Sections">
+    <a href="#map">1 · Where requests fail</a>
+    <a href="#timeouts">2 · Hanging calls</a>
+    <a href="#retries">3 · Retry storm</a>
+    <a href="#idem">4 · Idempotency</a>
+    <a href="#next">5 · Where you stand</a>
+  </nav>
+</header>
+
+<section id="map">
+  <h2>1. Where a request can fail</h2>
+  <p>Your first answer to "why did <span class="mono">GET /api/orders</span> fail?" in the diagnostic. Solid green is what you named. Dashed amber is what the path also contains.</p>
+  <div class="stages">
+    <div class="stage"><h3>Browser</h3>
+      <span class="chip">CORS error</span>
+      <span class="chip miss">User offline</span>
+    </div>
+    <div class="stage"><h3>Network</h3>
+      <span class="chip miss">DNS fails</span>
+      <span class="chip miss">Connection dropped</span>
+      <span class="chip miss">Response lost</span>
+    </div>
+    <div class="stage"><h3>Orders service</h3>
+      <span class="chip">Server down</span>
+      <span class="chip miss">Overloaded: 429, 503</span>
+      <span class="chip miss">Bug: 500</span>
+    </div>
+    <div class="stage"><h3>Downstream service</h3>
+      <span class="chip">Inventory or payment failing</span>
+      <span class="chip miss">Never replies: hangs</span>
+    </div>
+    <div class="stage"><h3>Database</h3>
+      <span class="chip">Slow</span>
+      <span class="chip miss">Connection pool full</span>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i style="border:1.5px solid var(--ok)"></i>you named it</span>
+    <span><i style="border:1.5px dashed var(--warn)"></i>not named yet</span>
+  </div>
+  <p class="caption">"Slow" and "hangs" matter most. A slow call is not an error until something gives up on it, which is what a timeout is for.</p>
+</section>
+
+<section id="timeouts">
+  <h2>2. A call with no timeout fills the thread pool</h2>
+  <p>Setup: the orders service has 200 worker threads. It gets 100 requests per second that call inventory. Inventory accepts connections but never replies. A waiting thread uses almost no CPU, but nobody else can use it.</p>
+  <div class="card">
+    <div class="row">
+      <label for="to">Timeout on the inventory call</label>
+      <select id="to">
+        <option value="inf">none</option>
+        <option value="20">2 s</option>
+        <option value="10">1 s</option>
+        <option value="5" selected>0.5 s</option>
+      </select>
+      <button id="poolPlay" class="primary">Play</button>
+      <button id="poolReset">Reset</button>
+    </div>
+    <div id="pool" role="img" aria-label="200 worker threads. Red threads are stuck waiting on inventory."></div>
+    <div id="poolmsg" aria-live="polite"></div>
+    <div class="stats">
+      <div class="stat"><b id="sBusy">0</b><span>threads stuck, of 200</span></div>
+      <div class="stat"><b id="sOk" class="ok">0</b><span><span class="mono">/products</span> served (needs no inventory)</span></div>
+      <div class="stat"><b id="sRej" class="bad">0</b><span><span class="mono">/products</span> rejected</span></div>
+      <div class="stat"><b id="sTime">0.0 s</b><span>time since inventory hung</span></div>
+    </div>
+    <p class="caption">Steady state is arrival rate × timeout: 100 × 0.5 s = 50 threads. With 2 s it is 100 × 2 = 200: the pool is exactly full, so even <span class="mono">/products</span> gets rejected. With no timeout the pool fills in 2 s and never empties.</p>
+  </div>
+</section>
+
+<section id="retries">
+  <h2>3. Retries add load to a service that is already failing</h2>
+  <p>1,000 clients call payment. Failed clients retry at once, up to 5 times. Only the clients that failed send the next round. At a 50% failure rate: 1,000 + 500 + 250 = 1,750 in three rounds, 75% more than the 1,000 with no retries.</p>
+  <div class="card">
+    <div class="row">
+      <label for="fr">Failure rate</label>
+      <input id="fr" type="range" min="10" max="90" step="5" value="50">
+      <span id="frv" class="mono">50%</span>
+      <label><input id="fb" type="checkbox"> overload feedback: each round fails 10 points more</label>
+      <button id="rPlay" class="primary">Replay</button>
+    </div>
+    <div class="bars" id="bars"></div>
+    <div class="stats">
+      <div class="stat"><b id="rT3">1,750</b><span>requests in rounds 1 to 3</span></div>
+      <div class="stat"><b id="rT6">1,938</b><span>requests in all 6 rounds</span></div>
+      <div class="stat"><b id="rX" class="bad">+75%</b><span>load vs no retries (rounds 1 to 3)</span></div>
+    </div>
+    <p class="caption">With the feedback box ticked the failure rate climbs each round, so the loop feeds itself: more retries, more failures, more retries. This is a retry storm. All clients also retry at the same instant, so the load arrives as spikes.</p>
+  </div>
+</section>
+
+<section id="idem">
+  <h2>4. Idempotency keys, races and crashes</h2>
+  <p>One engine, six scenarios. Pick one and press Play. Watch three things: the key table, the card-charge counter, and the log under the picture.</p>
+  <div class="card">
+    <div class="row">
+      <label for="scn">Scenario</label>
+      <select id="scn"></select>
+      <button id="sPlay" class="primary">Play</button>
+      <button id="sStep">Step</button>
+      <button id="sReset">Reset</button>
+    </div>
+    <p id="scnDesc" class="caption" style="margin-top:0"></p>
+    <svg id="sim" viewBox="0 0 680 300" role="img" aria-label="Orders service, payment service, key table and card processor, with messages moving between them">
+      <defs></defs>
+      <line class="link" x1="90" y1="150" x2="310" y2="150"/>
+      <line class="link" x1="310" y1="150" x2="560" y2="55"/>
+      <line class="link" x1="310" y1="150" x2="560" y2="245"/>
+      <g id="nodes"></g>
+      <text id="tbl" class="big" x="560" y="108"></text>
+      <text id="chg" class="big" x="560" y="298"></text>
+      <g id="pks"></g>
+    </svg>
+    <div class="result" id="res" aria-live="polite"></div>
+    <ol id="log"></ol>
+  </div>
+  <p class="caption">Rules the scenarios show: the client creates one key and reuses it on every retry. The payment service saves the key as "in progress" before it charges, with an atomic insert (a UNIQUE column). A repeat key gets the saved result, never a new charge. An "in progress" entry needs an expiry, and after expiry the service asks the processor what really happened before it answers.</p>
+</section>
+
+<section id="next">
+  <h2>5. Where you stand</h2>
+  <div class="card">
+    <p><b>Skill map:</b> Resilience and error handling, level 1. <b>Review due:</b> 2026-12-28.</p>
+    <p>Gaps logged for tomorrow's review:</p>
+    <ul class="gaps">
+      <li>A waiting request holds a thread, not CPU. Section 2.</li>
+      <li>Immediate retries add load: 1,000 + 500 + 250 = 1,750. Section 3.</li>
+      <li>Without a key the payment service cannot tell a retry from a new request. Scenario A against B.</li>
+    </ul>
+    <p>Still to learn: finish timeouts (the 2 s question), then retries with backoff and jitter, circuit breakers, fallbacks and graceful degradation.</p>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+const fast = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+/* ---------- 2. thread pool ---------- */
+const N = 200, pool = $('pool');
+for (let i = 0; i < N; i++) pool.appendChild(document.createElement('i'));
+const cells = pool.children;
+let tp, tpTimer = null;
+function tpReset(){
+  if (tpTimer) clearInterval(tpTimer); tpTimer = null;
+  tp = { tick: 0, th: new Array(N).fill(null), ok: 0, rej: 0 };
+  $('poolPlay').textContent = 'Play';
+  tpRender();
+}
+function tpRender(){
+  const busy = tp.th.filter(r => r !== null && r > tp.tick).length;
+  for (let i = 0; i < N; i++) cells[i].className = (tp.th[i] !== null && tp.th[i] > tp.tick) ? 'busy' : '';
+  $('sBusy').textContent = busy; $('sOk').textContent = tp.ok; $('sRej').textContent = tp.rej;
+  $('sTime').textContent = (tp.tick / 10).toFixed(1) + ' s';
+  const m = $('poolmsg');
+  if (tp.tick === 0) { m.textContent = 'Press Play. Inventory just stopped replying.'; m.className = ''; }
+  else if (busy >= N) { m.textContent = 'Pool full: every request is rejected, even ones that never touch inventory.'; m.className = 'bad'; }
+  else { m.textContent = 'Pool has room: ' + (N - busy) + ' threads free. Unrelated requests still work.'; m.className = 'ok'; }
+}
+function tpStep(){
+  tp.tick++;
+  const hold = $('to').value === 'inf' ? Infinity : tp.tick + Number($('to').value);
+  for (let a = 0; a < 10; a++) {            /* 100 requests per second, 10 per tick of 0.1 s */
+    const idx = tp.th.findIndex(r => r === null || r <= tp.tick);
+    if (idx >= 0) tp.th[idx] = hold;
+  }
+  const free = tp.th.some(r => r === null || r <= tp.tick);
+  free ? tp.ok++ : tp.rej++;                /* one /products probe per tick */
+  tpRender();
+}
+$('poolPlay').onclick = () => {
+  if (tpTimer) { clearInterval(tpTimer); tpTimer = null; $('poolPlay').textContent = 'Play'; return; }
+  tpTimer = setInterval(tpStep, 60); $('poolPlay').textContent = 'Pause';
+};
+$('poolReset').onclick = tpReset;
+$('to').onchange = () => { tpReset(); $('poolPlay').click(); };
+tpReset();
+
+/* ---------- 3. retry bars ---------- */
+const barsEl = $('bars');
+const fmt = n => Math.round(n).toLocaleString('en-US');
+function retryDraw(){
+  const p = Number($('fr').value) / 100, fb = $('fb').checked;
+  $('frv').textContent = Math.round(p * 100) + '%';
+  const s = [1000];
+  for (let k = 0; k < 5; k++) s.push(s[k] * Math.min(0.95, p + (fb ? 0.1 * k : 0)));
+  barsEl.innerHTML = '';
+  const els = [];
+  s.forEach((v, k) => {
+    const l = document.createElement('span'); l.textContent = 'Round ' + (k + 1);
+    const w = document.createElement('div'); const b = document.createElement('div');
+    b.className = 'bar' + (k ? ' retry' : ''); w.appendChild(b);
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = fmt(v);
+    barsEl.append(l, w, n); els.push([b, v]);
+  });
+  const t3 = s[0] + s[1] + s[2], t6 = s.reduce((a, b) => a + b, 0);
+  $('rT3').textContent = fmt(t3); $('rT6').textContent = fmt(t6);
+  $('rX').textContent = '+' + Math.round((t3 / 1000 - 1) * 100) + '%';
+  els.forEach(([b, v], k) => setTimeout(() => { b.style.width = (v / 10) + '%'; }, fast ? 0 : 50 + k * 450));
+}
+$('fr').oninput = retryDraw; $('fb').onchange = retryDraw; $('rPlay').onclick = retryDraw;
+retryDraw();
+
+/* ---------- 4. scenario engine ---------- */
+const NODES = {
+  O: { x: 90,  y: 150, name: 'Orders service' },
+  P: { x: 310, y: 150, name: 'Payment service' },
+  T: { x: 560, y: 55,  name: 'Key table' },
+  C: { x: 560, y: 245, name: 'Card processor' }
+};
+const nodeEls = {};
+Object.entries(NODES).forEach(([k, n]) => {
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('class', 'node');
+  g.innerHTML = '<rect x="' + (n.x - 62) + '" y="' + (n.y - 22) + '" width="124" height="44" rx="8"/><text x="' + n.x + '" y="' + (n.y + 5) + '">' + n.name + '</text>';
+  $('nodes').appendChild(g); nodeEls[k] = g;
+});
+
+const S = (f, t, label, o) => Object.assign({ f, t, label }, o || {});
+const SCEN = [
+ { id: 'A', name: 'A · Retry with no key', desc: 'The response to the first charge is lost. The retry looks like a brand new request.',
+   steps: [
+    S('O','P','charge $50',{note:'Orders asks payment to charge $50.'}),
+    S('P','C','charge $50',{charge:1,note:'The card is charged $50.'}),
+    S('C','P','ok'),
+    S('P','O','ok',{lost:true,note:'The response is lost on the network. Orders times out and does not know whether it worked.',alert:1}),
+    S('O','P','charge $50',{note:'Orders retries. Payment has nothing to match it against, so it is a new request.'}),
+    S('P','C','charge $50',{charge:1,note:'The card is charged again.',alert:1}),
+    S('C','P','ok'), S('P','O','ok',{note:'Customer paid twice.',alert:1})
+ ]},
+ { id: 'B', name: 'B · Retry with the same key', desc: 'Same loss, but every attempt carries ord_42 and payment records it.',
+   steps: [
+    S('O','P','charge · ord_42',{note:'Orders sends the charge with a key it created once.'}),
+    S('P','T','save ord_42',{table:'ord_42: in progress',note:'Payment saves the key as in progress, before charging.'}),
+    S('P','C','charge $50',{charge:1,note:'The card is charged $50.'}),
+    S('C','P','ok'),
+    S('P','T','save result',{table:'ord_42: done, ok',note:'Payment saves the result under the key.'}),
+    S('P','O','ok',{lost:true,note:'The response is lost. Orders times out.',alert:1}),
+    S('O','P','retry · ord_42',{note:'Orders retries with the same key.'}),
+    S('P','T','seen ord_42?'), S('T','P','yes: done, ok'),
+    S('P','O','ok (saved)',{note:'Payment returns the saved result. The card is not called. Customer paid once.'})
+ ]},
+ { id: 'C', name: 'C · Race: check, then insert', desc: 'Retry arrives while the first call is still running. The key is checked first and saved later, in two steps.',
+   steps: [
+    S('O','P','① ord_42',{c:1,note:'Call ① arrives.'}),
+    S('O','P','② ord_42 retry',{c:2,note:'Timeout fires. Retry ② arrives before ① saved anything.'}),
+    S('P','T','① seen?',{c:1}), S('T','P','① no',{c:1,table:'ord_42: not saved yet'}),
+    S('P','T','② seen?',{c:2}), S('T','P','② no',{c:2,note:'Both calls read the table before either wrote to it. Both see a new key.',alert:1}),
+    S('P','C','① charge',{c:1,charge:1}),
+    S('P','C','② charge',{c:2,charge:1,note:'Both calls charge. Double charge, with a key in place.',alert:1})
+ ]},
+ { id: 'D', name: 'D · Race fixed: atomic insert', desc: 'The key column is UNIQUE. "Insert if absent" is one step, so only one call can win.',
+   steps: [
+    S('O','P','① ord_42',{c:1}), S('O','P','② ord_42 retry',{c:2,note:'Call ① and retry ② arrive together.'}),
+    S('P','T','① INSERT',{c:1,table:'ord_42: in progress',note:'① inserts the key. It wins.'}),
+    S('P','T','② INSERT',{c:2}),
+    S('T','P','② duplicate',{c:2,note:'② is rejected by the UNIQUE constraint. It will not charge.'}),
+    S('P','O','② in progress',{c:2,note:'② gets "in progress". The client can wait or ask again.'}),
+    S('P','C','① charge',{c:1,charge:1,note:'Only ① charges the card.'}),
+    S('C','P','① ok',{c:1}), S('P','T','save result',{table:'ord_42: done, ok'}),
+    S('P','O','① ok',{c:1,note:'Customer paid once.'})
+ ]},
+ { id: 'E', name: 'E · Crash before charging', desc: 'Payment saved "in progress" and died before charging. Without an expiry the customer is stuck forever.',
+   steps: [
+    S('O','P','charge · ord_42'),
+    S('P','T','save ord_42',{table:'ord_42: in progress',note:'Key saved as in progress.'}),
+    { crash: true, note: 'Payment crashes before it charges the card.', alert: 1 },
+    { crash: false, note: 'Payment restarts. Nothing is running for ord_42.' },
+    S('O','P','retry · ord_42'), S('P','T','seen ord_42?'), S('T','P','in progress'),
+    S('P','O','in progress',{note:'Every retry gets "in progress". Nothing will ever finish it.',alert:1}),
+    { wait: true, table: 'ord_42: expired', note: 'The entry has an expiry. 30 seconds pass and it expires.' },
+    S('O','P','retry · ord_42'),
+    S('P','C','ord_42 charged?',{note:'Before answering, payment asks the processor what really happened.'}),
+    S('C','P','never saw it',{note:'The processor has no record, so nothing was charged.'}),
+    S('P','C','charge $50',{charge:1}), S('C','P','ok'),
+    S('P','T','save result',{table:'ord_42: done, ok'}),
+    S('P','O','ok',{note:'Customer paid once.'})
+ ]},
+ { id: 'F', name: 'F · Crash after charging', desc: 'Payment charged the card, then died before saving the result. Telling the customer "failed" here is the dangerous answer.',
+   steps: [
+    S('O','P','charge · ord_42'),
+    S('P','T','save ord_42',{table:'ord_42: in progress'}),
+    S('P','C','charge $50',{charge:1,note:'The card is charged $50.'}),
+    { crash: true, note: 'Payment crashes before it saves the result.', alert: 1 },
+    { crash: false, note: 'Payment restarts. Its own table still says "in progress".' },
+    { wait: true, table: 'ord_42: expired', note: 'The entry expires. If payment now said "failed", the customer would retry and be charged twice.', alert: 1 },
+    S('O','P','retry · ord_42'),
+    S('P','C','ord_42 charged?',{note:'Payment asks the processor first.'}),
+    S('C','P','yes, $50',{note:'The processor has a record of the charge.'}),
+    S('P','T','save result',{table:'ord_42: done, ok'}),
+    S('P','O','ok',{note:'Payment returns success. No second charge. Customer paid once.'})
+ ]}
+];
+const sel = $('scn');
+SCEN.forEach((s, i) => { const o = document.createElement('option'); o.value = i; o.textContent = s.name; sel.appendChild(o); });
+
+let run = 0, idx = 0, playing = false, busy = false, charges = 0;
+const sleep = ms => new Promise(r => setTimeout(r, fast ? 0 : ms));
+const cur = () => SCEN[Number(sel.value)];
+
+function simReset(){
+  run++; idx = 0; playing = false; busy = false; charges = 0;
+  $('pks').innerHTML = ''; $('log').innerHTML = '';
+  $('tbl').textContent = 'table: empty'; $('chg').textContent = 'card charged: 0×';
+  Object.values(nodeEls).forEach(g => g.classList.remove('crashed'));
+  $('sPlay').textContent = 'Play'; $('scnDesc').textContent = cur().desc; $('res').textContent = '';
+}
+function fly(f, t, label, c, lost, myRun){
+  return new Promise(res => {
+    const a = NODES[f], b = NODES[t], dy = c === 2 ? 14 : 0, end = lost ? 0.55 : 1;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'pk');
+    const col = c === 2 ? 'var(--warn)' : 'var(--accent)';
+    g.innerHTML = '<circle r="7" fill="' + col + '"/><text y="-13"></text>';
+    g.lastChild.textContent = label; $('pks').appendChild(g);
+    const dur = 850, t0 = performance.now();
+    const pos = q => { g.setAttribute('transform', 'translate(' + (a.x + (b.x - a.x) * q) + ',' + (a.y + dy + (b.y - a.y) * q) + ')'); };
+    pos(0);
+    (function frame(now){
+      if (myRun !== run) { g.remove(); return res(); }
+      const p = fast ? 1 : Math.min(1, (now - t0) / dur);
+      pos(p * end);
+      if (p < 1) return requestAnimationFrame(frame);
+      if (lost) { g.lastChild.textContent = '✗ lost'; g.firstChild.setAttribute('fill', 'var(--bad)'); }
+      setTimeout(() => { g.remove(); res(); }, fast ? 0 : (lost ? 700 : 80));
+    })(performance.now());
+  });
+}
+function logLine(text, alert){
+  [...$('log').children].forEach(li => li.classList.remove('now'));
+  const li = document.createElement('li'); li.className = 'now' + (alert ? ' alert' : ''); li.textContent = text;
+  $('log').appendChild(li);
+}
+async function exec(st){
+  const my = run;
+  if (st.crash === true) nodeEls.P.classList.add('crashed');
+  if (st.crash === false) nodeEls.P.classList.remove('crashed');
+  if (st.f) await fly(st.f, st.t, st.label, st.c, st.lost, my);
+  else await sleep(700);
+  if (my !== run) return;
+  if (st.table) $('tbl').textContent = st.table;
+  if (st.charge) { charges += st.charge; $('chg').textContent = 'card charged: ' + charges + '×'; }
+  if (st.note) logLine(st.note, st.alert);
+}
+async function stepOnce(){
+  if (busy || idx >= cur().steps.length) return;
+  busy = true; const my = run;
+  await exec(cur().steps[idx++]);
+  if (my === run) {
+    busy = false;
+    if (idx >= cur().steps.length) {
+      const r = $('res'); r.textContent = 'Card charged ' + charges + '× · customer paid $' + (charges * 50);
+      r.className = 'result ' + (charges > 1 ? 'bad' : 'ok');
+    }
+  }
+}
+async function play(){
+  if (playing) { playing = false; $('sPlay').textContent = 'Play'; return; }
+  if (idx >= cur().steps.length) simReset();
+  playing = true; $('sPlay').textContent = 'Pause'; const my = run;
+  while (playing && my === run && idx < cur().steps.length) { await stepOnce(); await sleep(350); }
+  if (my === run) { playing = false; $('sPlay').textContent = 'Play'; }
+}
+$('sPlay').onclick = play;
+$('sStep').onclick = () => { if (idx >= cur().steps.length) simReset(); playing = false; $('sPlay').textContent = 'Play'; stepOnce(); };
+$('sReset').onclick = simReset;
+sel.onchange = simReset;
+simReset();
+})();
+</script>
+</body>
+</html>
