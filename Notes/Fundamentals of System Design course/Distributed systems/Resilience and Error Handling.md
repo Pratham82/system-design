@@ -13,6 +13,7 @@ status: draft
 Lesson: https://www.designgurus.io/course-play/grokking-system-design-fundamentals/doc/resilience-and-error-handling
 
 Animated visuals from my session (open in a browser): [resilience-and-error-handling.html](../../../visuals/resilience-and-error-handling.html)
+Claude artifact (private, opens only in my account): https://claude.ai/artifact/BtqvYXkJZiMSE1MfuhBgLo
 
 ### ❓ What problem does this solve?
 - If errors aren't handled, the UX is bad and the customer gets stuck on a step.
