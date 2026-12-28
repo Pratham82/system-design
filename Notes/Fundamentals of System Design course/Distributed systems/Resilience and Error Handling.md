@@ -15,6 +15,9 @@ Lesson: https://www.designgurus.io/course-play/grokking-system-design-fundamenta
 Animated visuals from my session (open in a browser): [resilience-and-error-handling.html](../../../visuals/resilience-and-error-handling.html)
 Claude artifact (private, opens only in my account): https://claude.ai/artifact/BtqvYXkJZiMSE1MfuhBgLo
 
+Diagrams for the whole lesson (made by Claude, open in a browser): [resilience-diagrams.html](../../../visuals/resilience-diagrams.html)
+Claude artifact (private, opens only in my account): https://claude.ai/artifact/CETUW6WxHrg5Rk7KrS3Ftq
+
 ### ❓ What problem does this solve?
 - If errors aren't handled, the UX is bad and the customer gets stuck on a step.
 - Without timeouts, calls that never answer hog the server's resources.
