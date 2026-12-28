@@ -4,4 +4,4 @@
 
 | Topic | Gap (days) | Next review | Last result | What I got wrong |
 |---|---|---|---|---|
-| Resilience and error handling | 1 | 2026-12-28 | – (diagnostic) | Waiting requests hold threads, not CPU. Retries add load (1000+500+250=1750). Without an idempotency key the payment service can't tell a retry from a new request. |
+| Resilience and error handling | 1 | 2026-12-29 | fail (2026-12-28) | A timeout frees threads, so busy threads = arrival rate × timeout (50 × 3 = 150). One idempotency key per order: same on every retry, new for the next order, even if no success was seen. State and refs are both lost on a page refresh. From 12-27, not rechecked: retry load (1000+500+250=1750). |

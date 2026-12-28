@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resilience in diagrams</title>
+<meta name="claude:search" content="An interactive visual guide to resilience in distributed systems. Animated diagrams show cascading failure, timeouts, idempotency keys, exponential backoff, jitter, circuit breakers, fallbacks, bulkheads, redundancy, dead letter queues and chaos experiments. Readers move sliders, replay request sequences and break services. White and blue, drawn like a metro map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#0c0f14,#f1f4f8);--soft:light-dark(#555c66,#a9b2bf);
+--rule:light-dark(#d6d9de,#333a45);--tint:light-dark(#f1f2f4,#1a1f28);
+--red:light-dark(#d81f18,#ff6259);--blue:light-dark(#0a5cff,#6b9dff);--amber:#ffb400;--green:light-dark(#008049,#2fcf86);
+--field:light-dark(#0a5cff,#0b2f7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(32px,5vw,64px) max(5vw,16px)}
+.in{max-width:1160px;margin:0 auto}
+.field{background:var(--field);color:#fff}
+.field a{color:#fff}
+.tint{background:var(--tint)}
+.yellow{background:var(--amber);color:#0c0f14}
+h1,h2,h3,p{margin:0}
+h1{font-weight:800;font-size:clamp(34px,5vw,52px);line-height:1.05;text-wrap:balance}
+h2{font-weight:800;font-size:clamp(26px,3.4vw,36px);line-height:1.1;text-wrap:balance}
+h3{font-weight:800;font-size:18px}
+p{max-width:66ch}
+h1+p,h2+p{margin-top:12px}
+a{color:var(--blue)}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:center}
+.panel{background:var(--bg);color:var(--ink);padding:clamp(14px,2vw,24px);margin-top:22px}
+.tint .panel{border:0}
+.plain{border:2px solid var(--ink)}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:2px solid var(--ink)}
+.scroll{overflow-x:auto}
+nav .scroll{scrollbar-width:none;display:flex;gap:22px;padding:0 max(5vw,16px)}
+nav a{flex:none;line-height:44px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+nav a:hover{color:var(--blue)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:Figtree,system-ui,sans-serif;font-size:14px;fill:var(--ink)}
+svg .b{font-weight:800}
+svg .s{fill:var(--soft);font-size:13px}
+#boSvg .b,#toSvg .b{paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+@media(max-width:600px){#heroSvg text{font-size:21px}}
+.wide{min-width:600px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:16px}
+button{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:22px;cursor:pointer}
+button[aria-pressed=true],button.go{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+label{display:grid;gap:2px;font-weight:600;font-size:15px;flex:1 1 220px}
+input[type=range]{width:100%;height:32px;accent-color:var(--blue)}
+.say{margin-top:14px;font-weight:600;min-height:1.55em}
+.bad{color:var(--red)}.ok{color:var(--green)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:22px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:22px}
+.three>*,.two>*{border-top:6px solid var(--c,var(--ink));padding-top:12px}
+.note{margin-top:14px;color:var(--soft);font-size:16px}
+.big{font-size:clamp(30px,4.4vw,48px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.codes{list-style:none;margin:12px 0 0;padding:0}
+.codes li{padding:9px 0;border-top:1px solid var(--rule)}
+.codes b{display:block}
+.shop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;border:2px solid var(--ink);padding:16px;min-height:330px}
+.shop>*{padding:0}
+.photo{background:var(--tint);display:grid;place-items:center}
+.shop .slot{border-top:1px solid var(--rule);padding:10px 0;font-size:16px}
+.shop.dead{display:grid;grid-template-columns:1fr;place-items:center;text-align:center;border-color:var(--red)}
+.boxes{display:flex;gap:10px;margin:12px 0}
+.boxes button{flex:1;padding:0 4px;min-height:72px;border-radius:0;background:var(--green);border-color:var(--green);color:light-dark(#fff,#0e1116)}
+.boxes button[aria-pressed=true]{background:transparent;color:var(--red);border:2px dashed var(--red)}
+.line{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.line li{position:relative;padding:36px 16px 0 0}
+.line li::before{content:"";position:absolute;top:8px;left:0;right:0;height:8px;background:var(--lc,var(--blue))}
+.line li:last-child::before{right:auto;width:24px}
+.line li::after{content:"";position:absolute;top:0;left:0;width:24px;height:24px;border-radius:50%;background:var(--bg);border:5px solid var(--ink)}
+.yellow .line li::after{background:#fff;border-color:#0c0f14}
+.line b{display:block}
+.line span{display:block;font-size:16px}
+.line em{display:block;font-style:normal;font-weight:600;font-size:15px;margin-top:6px}
+.calls{display:flex;flex-wrap:wrap;gap:5px;min-height:22px;margin-top:12px}
+.calls i{width:20px;height:20px;background:var(--green)}
+.calls i.f{background:var(--red)}
+.calls i.x{background:none;border:2px dashed var(--soft)}
+.moving{transition:opacity .25s}
+@media(max-width:860px){.hero,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.three{grid-template-columns:minmax(0,1fr)}
+.line{grid-template-columns:minmax(0,1fr)}.line li{padding:0 0 22px 40px}
+.line li::before{top:0;bottom:0;left:8px;right:auto;width:8px;height:auto}.line li:last-child::before{width:8px;bottom:auto;height:20px}}
+@media(max-width:480px){.shop{grid-template-columns:minmax(0,1fr)}.photo{min-height:90px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band field"><div class="in hero">
+  <div>
+    <h1>How one slow service takes down a whole shop</h1>
+    <p>The reviews service hangs. Checkout never calls reviews, yet checkout dies too, because both share the same 200 threads. Pick a protection and watch the pool.</p>
+  </div>
+  <div class="panel" style="margin:0">
+    <div class="ctl" id="heroCtl"></div>
+    <svg id="heroSvg" viewBox="0 0 600 372" role="img" aria-label="A web server with 200 threads calling a healthy checkout service and a hanging reviews service"></svg>
+    <p class="say" id="heroSay" aria-live="polite"></p>
+  </div>
+</div></header>
+
+<nav aria-label="Sections"><div class="scroll">
+<a href="#timeouts">Timeouts</a><a href="#unknown">What a timeout means</a><a href="#idempotency">Idempotency</a><a href="#backoff">Backoff</a><a href="#jitter">Jitter</a><a href="#retry">What to retry</a><a href="#breaker">Circuit breaker</a><a href="#fallback">Fallbacks</a><a href="#redundancy">Redundancy</a><a href="#dlq">Dead letters</a><a href="#chaos">Chaos tests</a><a href="#together">All together</a>
+</div></nav>
+
+<main>
+<section class="band" id="timeouts"><div class="in">
+  <h2>A timeout decides how many threads get stuck</h2>
+  <p>Busy threads = arrival rate × timeout. The line climbs until the first calls time out. From then on, as many threads are freed as are taken, so it goes flat. The question is whether it goes flat below 200.</p>
+  <div class="panel plain">
+    <div class="ctl">
+      <label for="rate"><span>Requests per second: <span id="rateV"></span></span><input type="range" id="rate" min="10" max="150" step="10" value="80"></label>
+      <label for="tout"><span>Timeout: <span id="toutV"></span></span><input type="range" id="tout" min="0.5" max="6" step="0.5" value="3"></label>
+    </div>
+    <svg id="toSvg" role="img" aria-label="Threads needed over time compared with a pool of 200"></svg>
+    <p class="big" id="toBig"></p>
+    <p class="say" id="toSay" aria-live="polite"></p>
+  </div>
+</div></section>
+
+<section class="band tint" id="unknown"><div class="in">
+  <h2>A timeout means “I don’t know”, not “it failed”</h2>
+  <p>Three different things can happen to a payment. From the browser, all three look the same: no answer after 2 seconds.</p>
+  <div class="three" id="unk"></div>
+  <p class="note">You can’t tell which one you got, so a retry must be safe in all three. That is the job of an idempotency key.</p>
+</div></section>
+
+<section class="band" id="idempotency"><div class="in">
+  <h2>One key per order makes a retry safe</h2>
+  <p>The server remembers each key with its result. A key it has seen gets the saved result, and the card is left alone. Where you create the key decides whether this works.</p>
+  <div class="panel plain">
+    <div class="ctl" id="idCtl"></div>
+    <div class="scroll"><svg id="idSvg" class="wide" role="img" aria-label="Messages between browser, server and card processor"></svg></div>
+    <p class="big" id="idBig"></p>
+    <p class="say" id="idSay" aria-live="polite"></p>
+    <div class="ctl" style="margin:14px 0 0"><button class="go" id="idPlay">Replay</button><button id="idStep">Step</button></div>
+  </div>
+</div></section>
+
+<section class="band tint" id="backoff"><div class="in">
+  <h2>Backoff gives a sick service time to recover</h2>
+  <p>Each row is one client with 4 retries. Exponential backoff doubles the wait each time, so the same 4 retries cover a much longer outage.</p>
+  <div class="panel">
+    <div class="ctl">
+      <label for="base"><span>First wait: <span id="baseV"></span></span><input type="range" id="base" min="100" max="500" step="50" value="250"></label>
+      <label for="rec"><span>Service recovers after: <span id="recV"></span></span><input type="range" id="rec" min="0.5" max="7.5" step="0.5" value="2"></label>
+    </div>
+    <svg id="boSvg" role="img" aria-label="Retry times for three strategies on one time axis"></svg>
+    <p class="say" id="boSay" aria-live="polite"></p>
+    <p class="note">Simplified: calls fail instantly, so only the waits are drawn.</p>
+  </div>
+</div></section>
+
+<section class="band" id="jitter"><div class="in">
+  <h2>Jitter stops everyone coming back at once</h2>
+  <p>1,000 clients fail at the same moment and retry 3 times, with waits of 1, 2 and 4 seconds. Backoff alone moves the crowd to a later time but keeps it together. Jitter picks a random wait up to that limit, which breaks the crowd up.</p>
+  <div class="panel plain">
+    <svg id="jiSvg" role="img" aria-label="Requests arriving over time, without and with jitter"></svg>
+    <p class="say" id="jiSay" aria-live="polite"></p>
+    <div class="ctl" style="margin:14px 0 0"><button id="jiGo">Roll new random waits</button></div>
+  </div>
+</div></section>
+
+<section class="band tint" id="retry"><div class="in">
+  <h2>Only retry what might work next time</h2>
+  <div class="three">
+    <div style="--c:var(--green)"><h3>Retry, with backoff</h3><ul class="codes"><li><b>Timeout or dropped connection</b>Only if repeating is safe</li><li><b>503</b>Service unavailable for now</li><li><b>408</b>Server never got the full request</li></ul></div>
+    <div style="--c:var(--amber)"><h3>Slow down first</h3><ul class="codes"><li><b>429</b>Too many requests. Wait as long as the <code>Retry-After</code> header says</li></ul></div>
+    <div style="--c:var(--red)"><h3>Don’t retry</h3><ul class="codes"><li><b>400</b>The request itself is wrong</li><li><b>404</b>It isn’t there</li><li><b>Most other 4xx</b>Same request, same answer</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band" id="breaker"><div class="in">
+  <h2>A circuit breaker stops calling a service that is down</h2>
+  <p>Closed is the healthy state, like a closed electrical circuit. Break the service, send some calls, then let time pass.</p>
+  <div class="panel plain">
+    <div class="ctl"><button id="cbDown" aria-pressed="false">Service is down</button><button class="go" id="cbSend">Send a call</button><button id="cbFive">Send 5</button><button id="cbWait">Let 30 s pass</button><button id="cbReset">Reset</button></div>
+    <div class="scroll"><svg id="cbSvg" class="wide" viewBox="0 0 760 270" role="img" aria-label="Circuit breaker states: closed, open and half-open"></svg></div>
+    <p class="say" id="cbSay" aria-live="polite"></p>
+    <div class="calls" id="cbCalls" aria-hidden="true"></div>
+    <p class="note">Green: worked. Red: failed at the service. Dashed: refused by the breaker, so the service was never called. This one opens at 5 failures in the last 10 calls, and closes after 3 good test calls.</p>
+  </div>
+</div></section>
+
+<section class="band tint" id="fallback"><div class="in">
+  <h2>A fallback loses a feature, not the page</h2>
+  <p>Switch services off, then turn fallbacks off and see the difference.</p>
+  <div class="panel">
+    <div class="ctl" id="fbCtl"></div>
+    <div id="shop"></div>
+    <p class="note">Don’t fall back on money or permissions. “Assume the payment worked” is worse than a clear error.</p>
+  </div>
+</div></section>
+
+<section class="band" id="redundancy"><div class="in">
+  <h2>Copies keep you running, shards limit the damage</h2>
+  <p>Click a box to break it.</p>
+  <div class="two">
+    <div style="--c:var(--blue)"><h3>Three copies behind a load balancer</h3><div class="boxes" id="reps"></div><p id="repSay" aria-live="polite"></p></div>
+    <div style="--c:var(--amber)"><h3>Four shards, each with its own users</h3><div class="boxes" id="shards"></div><p id="shSay" aria-live="polite"></p></div>
+  </div>
+  <p class="note">Copies help when a machine stops. They don’t help when all of them wait on the same slow service.</p>
+</div></section>
+
+<section class="band tint" id="dlq"><div class="in">
+  <h2>A message that keeps failing goes to a dead letter queue</h2>
+  <div class="panel scroll">
+    <svg class="wide" viewBox="0 0 760 250" role="img" aria-label="Messages go from a queue to a worker. After three failures a message moves to the dead letter queue">
+      <defs><marker id="dm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+      <g fill="none" stroke-width="5">
+        <path d="M212 70H322" stroke="var(--blue)" marker-end="url(#dm)"/>
+        <path d="M452 70H586" stroke="var(--green)" marker-end="url(#dm)"/>
+        <path d="M360 102V138H130V106" stroke="var(--amber)" marker-end="url(#dm)"/>
+        <path d="M420 102V166L446 192H586" stroke="var(--red)" marker-end="url(#dm)"/>
+      </g>
+      <g fill="var(--bg)" stroke="var(--ink)" stroke-width="3"><rect x="40" y="40" width="170" height="60"/><rect x="330" y="40" width="120" height="60"/><rect x="596" y="40" width="130" height="60"/><rect x="596" y="162" width="130" height="60"/></g>
+      <g fill="var(--blue)"><rect x="54" y="62" width="22" height="16"/><rect x="82" y="62" width="22" height="16"/><rect x="138" y="62" width="22" height="16"/><rect x="166" y="62" width="22" height="16"/></g><rect x="110" y="62" width="22" height="16" fill="var(--red)"/>
+      <text x="40" y="28" class="b">Queue</text>
+      <g text-anchor="middle"><text x="390" y="75" class="b">Worker</text><text x="661" y="75" class="b">Done</text><text x="661" y="189" class="b">Dead letter</text><text x="661" y="207" class="b">queue</text>
+      <text x="518" y="58">works</text><text x="245" y="158">fails once or twice: try again</text><text x="516" y="216">fails a 3rd time</text><text x="661" y="242" class="s">an engineer looks later</text></g>
+    </svg>
+  </div>
+  <p class="note">Without it, the red message goes round forever and blocks the ones behind it. Log every failure with its category, service name and trace ID. An empty <code>catch {}</code> hides the problem while the dashboard stays green.</p>
+</div></section>
+
+<section class="band" id="chaos"><div class="in">
+  <h2>Chaos tests check that all this really works</h2>
+  <ol class="line" style="--n:4;--lc:var(--red)">
+    <li><b>Define normal</b><span>Checkout succeeds 99.5% of the time.</span></li>
+    <li><b>Predict</b><span>“If reviews gets 2 s slower, checkout stays above 99%.”</span></li>
+    <li><b>Break something small</b><span>Add the delay to 1% of traffic, with a stop button ready.</span></li>
+    <li><b>Compare and fix</b><span>Prediction wrong? Fix the gap, then go round again.</span></li>
+  </ol>
+</div></section>
+
+<section class="band yellow" id="together"><div class="in">
+  <h2>One call, every protection</h2>
+  <p>A call to reviews passes these checks in turn. Whatever goes wrong, the user ends up with an answer or a fallback, never an endless wait.</p>
+  <ol class="line" style="--n:5;--lc:#0c0f14">
+    <li><b>Bulkhead</b><span>Is one of the reviews slots free?</span><em>No: fallback</em></li>
+    <li><b>Circuit breaker</b><span>Is it letting calls through?</span><em>No: fallback</em></li>
+    <li><b>Timeout</b><span>Did an answer arrive in time?</span><em>Yes: show it. No: next check</em></li>
+    <li><b>Retry</b><span>Temporary error, safe to repeat, attempts left?</span><em>Yes: back off with jitter, try again. No: fallback</em></li>
+    <li><b>Fallback</b><span>Hide it, use a cached copy or show a default.</span><em>The page still loads</em></li>
+  </ol>
+  <p style="margin-top:22px;font-size:16px">Real libraries nest these in different orders. The checks stay the same.</p>
+</div></section>
+</main>
+
+<footer class="band field"><div class="in">
+  <h2>Go deeper</h2>
+  <p>The diagrams, examples and numbers here are original. The topics follow the <a href="https://www.designgurus.io/course-play/grokking-system-design-fundamentals/doc/resilience-and-error-handling">Design Gurus lesson</a>, which also has the explainer video. Races and crash recovery on idempotency keys are in the <a href="https://claude.ai/artifact/BtqvYXkJZiMSE1MfuhBgLo">earlier session visuals</a>.</p>
+</div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const T=(x,y,s,c='',a='start')=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${s}</text>`;
+const pick=(box,names,on,fn)=>{box.innerHTML=names.map((n,i)=>`<button data-i="${i}" aria-pressed="${i===on}">${n}</button>`).join('');
+  box.onclick=e=>{const b=e.target.closest('button');if(!b)return;[...box.children].forEach(c=>c.setAttribute('aria-pressed',c===b));fn(+b.dataset.i)}};
+
+/* hero: busy = rate x min(time, hold), limited by the slots reviews may use */
+const modes=[{n:'No protection',hold:30,cap:200},{n:'1 s timeout',hold:1,cap:200},{n:'Bulkhead of 20',hold:30,cap:20}];
+let hm=0,ht=8,hTimer=0;
+const heroDraw=()=>{const m=modes[hm],busy=Math.round(Math.min(m.cap,50*Math.min(ht,m.hold))),dead=busy>=200;
+  let d='';for(let i=0;i<200;i++)d+=`<circle cx="${29+(i%20)*14}" cy="${116+Math.floor(i/20)*14}" r="5" fill="var(${i<busy?'--red':'--rule'})"/>`;
+  const col=dead?'--red':'--green';
+  $('heroSvg').innerHTML=`<path d="M308 150H350L396 104H440" fill="none" stroke="var(${col})" stroke-width="9" ${dead?'stroke-dasharray="4 10"':''}/>
+  <path d="M308 216H350L396 262H440" fill="none" stroke="var(--red)" stroke-width="9"/>
+  <rect x="12" y="98" width="296" height="162" fill="none" stroke="var(--ink)" stroke-width="3"/>
+  ${T(12,84,'Web server, 200 threads','b')}${T(12,284,busy+' stuck waiting on reviews','b')}${T(12,306,(200-busy)+' free for everything else')}${T(12,340,ht.toFixed(1)+' s since reviews hung, 50 calls per second','s')}${d}
+  <rect x="440" y="70" width="148" height="68" fill="var(--bg)" stroke="var(${col})" stroke-width="5"/>${T(514,100,'Checkout','b','middle')}${T(514,121,dead?'no thread left':'working','','middle')}
+  <rect x="440" y="228" width="148" height="68" fill="var(--bg)" stroke="var(--red)" stroke-width="5"/>${T(514,258,'Reviews','b','middle')}${T(514,279,'30 s per call','','middle')}`;
+  $('heroSay').textContent=['50 new calls a second and nothing gives up: the pool is full after 4 seconds.','Each call gives up after 1 second, so only 50 × 1 = 50 threads are ever stuck.','Reviews may use 20 threads at most. Further calls are refused, and 180 threads stay free.'][hm]};
+const heroPlay=()=>{clearInterval(hTimer);if(still){ht=8;return heroDraw()}ht=0;heroDraw();hTimer=setInterval(()=>{ht=Math.min(8,ht+.1);heroDraw();if(ht>=8)clearInterval(hTimer)},60)};
+pick($('heroCtl'),modes.map(m=>m.n),0,i=>{hm=i;heroPlay()});heroDraw();
+
+/* timeout chart */
+const toDraw=()=>{const r=+$('rate').value,to=+$('tout').value,need=r*to,s=$('toSvg'),w=Math.max(280,s.clientWidth||700),h=280,L=44,R=12,B=34,top=26,ym=Math.max(260,need*1.12);
+  $('rateV').textContent=r;$('toutV').textContent=to+' s';
+  const X=t=>L+t/8*(w-L-R),Y=v=>h-B-v/ym*(h-B-top),full=need>=200,tf=200/r,line=`M${X(0)} ${Y(0)}L${X(to)} ${Y(need)}H${X(8)}`;
+  let g='';for(let t=0;t<=8;t+=2)g+=T(X(t),h-10,t+' s','s','middle');
+  for(const v of [0,100])g+=T(L-8,Y(v)+4,v,'s','end')+`<path d="M${L} ${Y(v)}H${w-R}" stroke="var(--rule)"/>`;
+  s.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  s.innerHTML=g+(need>200?`<path d="M${X(tf)} ${Y(200)}L${X(to)} ${Y(need)}H${X(8)}V${Y(200)}Z" fill="var(--red)" opacity=".25"/>`:'')+`<path d="M${L} ${Y(200)}H${w-R}" stroke="var(--ink)" stroke-width="3" stroke-dasharray="8 6"/>${T(L-8,Y(200)+4,200,'b','end')}${T(L+6,Y(200)-9,'Pool size','b')}<path d="${line}" fill="none" stroke="var(${full?'--red':'--green'})" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="${X(to)}" cy="${Y(need)}" r="8" fill="var(--bg)" stroke="var(--ink)" stroke-width="4"/>${T(X(to)+(to>4.5?-14:14),Y(need)+24,'first calls time out','s',to>4.5?'end':'start')}`;
+  $('toBig').innerHTML=`${r} × ${to} = <span class="${full?'bad':'ok'}">${need} threads</span>`;
+  $('toSay').textContent=need>200?`Too many. The pool is full after ${+tf.toFixed(1)} s. The timeout must stay below 200 ÷ ${r} = ${+tf.toFixed(1)} s.`:need===200?'Exactly full, so nothing is left for other pages.':`${200-need} threads stay free for other pages.`};
+$('rate').oninput=$('tout').oninput=toDraw;
+
+/* sequence diagrams. step: [from,to,label,colour,lost] or [at,note] */
+const seq=(svg,actors,steps,n,w)=>{const m=actors.length,x=i=>w*(i+.5)/m,H=48,h=54+steps.length*H;let o='';
+  actors.forEach((a,i)=>o+=`<path d="M${x(i)} 34V${h-6}" stroke="var(--rule)" stroke-width="4"/>${T(x(i),20,a,'b','middle')}`);
+  steps.forEach((s,i)=>{const y=70+i*H;let g;
+    if(s.length<4){const wd=Math.min(w/m-8,s[1].length*7.3+20),c=s[2]||'--ink';g=`<rect x="${x(s[0])-wd/2}" y="${y-17}" width="${wd}" height="28" fill="var(--bg)" stroke="var(${c})" stroke-width="2"/>${T(x(s[0]),y+2,s[1],'','middle')}`}
+    else{const a=x(s[0]),b=x(s[1]),d=Math.sign(b-a),e=s[4]?a+(b-a)*.55:b-d*5,c=`var(${s[3]})`;
+      g=`<path d="M${a+d*5} ${y}H${e-d*(s[4]?0:8)}" stroke="${c}" stroke-width="5"/>`+(s[4]?`<path d="M${e-8} ${y-8}l16 16m0-16l-16 16" stroke="var(--red)" stroke-width="5"/>`:`<path d="M${e} ${y}l${-d*13} -8v16z" fill="${c}"/>`)+T((a+b)/2,y-11,s[2],'','middle')}
+    o+=`<g class="moving" opacity="${i<n?1:0}">${g}</g>`});
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.innerHTML=o};
+const unk=[['The request got lost','Not charged',[[0,1,'pay','--blue',1],[0,'2 s: no answer','--amber']]],
+ ['The server is still working','Charged, a bit later',[[0,1,'pay','--blue'],[0,'2 s: no answer','--amber'],[1,'card charged','--green']]],
+ ['The answer got lost','Charged',[[0,1,'pay','--blue'],[1,'card charged','--green'],[1,0,'OK','--green',1],[0,'2 s: no answer','--amber']]]];
+$('unk').innerHTML=unk.map(u=>`<div><h3>${u[0]}</h3><svg role="img" aria-label="${u[0]}: ${u[1]}"></svg><p><b>${u[1]}</b></p></div>`).join('');
+[...$('unk').querySelectorAll('svg')].forEach((s,i)=>seq(s,['Browser','Server'],unk[i][2],9,320));
+
+const pay=[1,2,'take ₹500','--green'],again=[1,2,'take ₹500 again','--red'],lost=[1,0,'OK','--green',1],to=[0,'2 s: no answer','--amber'];
+const ids=[
+ {n:'No key',s:[[0,1,'order lamp','--blue'],pay,lost,to,[0,1,'order lamp (retry)','--blue'],[1,'looks like a new order','--red'],again,[1,0,'OK','--green']],b:'<span class="bad">Charged ₹1,000</span>',t:'The server cannot tell a retry from a second order.'},
+ {n:'New key on every retry',s:[[0,1,'order lamp, key A','--blue'],pay,lost,to,[0,1,'order lamp, key B','--blue'],[1,'B? never seen it','--red'],again,[1,0,'OK','--green']],b:'<span class="bad">Charged ₹1,000</span>',t:'Creating the key inside the function that retries gives a different key each time, which is as bad as no key.'},
+ {n:'One key per page',s:[[0,1,'order book, key A','--blue'],pay,[1,0,'book ordered','--green'],[0,1,'order lamp, key A','--blue'],[1,'A? already done','--red'],[1,0,'saved result: book','--red']],b:'<span class="bad">The lamp is never ordered</span>',t:'The key was shared by two orders, so the second one got the first one’s answer.'},
+ {n:'One key per order',s:[[0,1,'order lamp, key A','--blue'],pay,[1,'save A = paid','--green'],lost,to,[0,1,'order lamp, key A','--blue'],[1,'A? already paid','--green'],[1,0,'saved result: paid','--green']],b:'<span class="ok">Charged ₹500, once</span>',t:'Same key on every attempt at this order. The next order gets a new key, even if you never saw a success.'},
+ {n:'Refresh in the middle',s:[[0,'key A in sessionStorage'],[0,1,'order lamp, key A','--blue'],pay,[1,'save A = paid','--green'],lost,[0,'page refreshed','--amber'],[0,'read key A back'],[0,1,'order lamp, key A','--blue'],[1,0,'saved result: paid','--green']],b:'<span class="ok">Charged ₹500, once</span>',t:'React state and refs are wiped by a refresh. sessionStorage is not, so the key survives.'}];
+let im=3,is=99,iTimer=0;
+const idDraw=()=>{const d=ids[im],end=is>=d.s.length;seq($('idSvg'),['Browser','Server','Card'],d.s,is,760);$('idBig').innerHTML=end?d.b:'…';$('idSay').textContent=end?d.t:''};
+const idPlay=()=>{clearInterval(iTimer);if(still){is=99;return idDraw()}is=0;idDraw();iTimer=setInterval(()=>{is++;idDraw();if(is>=ids[im].s.length)clearInterval(iTimer)},800)};
+pick($('idCtl'),ids.map(d=>d.n),3,i=>{im=i;idPlay()});
+$('idPlay').onclick=idPlay;$('idStep').onclick=()=>{clearInterval(iTimer);is=is>=ids[im].s.length?1:is+1;idDraw()};idDraw();
+
+/* backoff */
+const boDraw=()=>{const b=+$('base').value/1e3,rec=+$('rec').value,s=$('boSvg'),w=Math.max(280,s.clientWidth||700),h=292,L=12,R=20,X=t=>L+t/8*(w-L-R);
+  $('baseV').textContent=b*1e3+' ms';$('recV').textContent=rec+' s';
+  const rows=[['Retry at once',[0,.06,.12,.18,.24]],['Same wait each time',[0,1,2,3,4].map(k=>k*b)],['Exponential backoff',[0,1,3,7,15].map(k=>k*b)]];
+  let g=`<rect x="${X(0)}" y="18" width="${X(rec)-X(0)}" height="${h-46}" fill="var(--red)" opacity=".13"/><path d="M${X(rec)} 18V${h-28}" stroke="var(--ink)" stroke-width="3" stroke-dasharray="6 5"/>`;
+  g+=rec>4?T(X(rec)-8,12,'service is back','s','end'):T(X(rec)+8,12,'service is back','s');
+  for(let t=0;t<=8;t+=2)g+=T(X(t),h-8,t+' s','s',t?'middle':'start');
+  let won=[];
+  rows.forEach(([n,ts],i)=>{const y=74+i*80,k=ts.findIndex(t=>t>=rec),u=k<0?ts:ts.slice(0,k+1);won.push(k);
+    g+=T(L+4,y-24,n,'b')+`<path d="M${X(0)} ${y}H${X(u[u.length-1])}" stroke="var(--soft)" stroke-width="4"/>`+u.map((t,j)=>`<circle cx="${X(t)}" cy="${y}" r="9" fill="var(${j===k?'--green':'--red'})" stroke="var(--bg)" stroke-width="2"/>`).join('')});
+  s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.innerHTML=g;
+  const waits=[1,2,4,8].map(k=>k*b*1e3),last=15*b;
+  $('boSay').textContent=`Exponential waits: ${waits.join(', ')} ms, ${last*1e3} ms in total. `+(won[2]>=0?`Retry ${won[2]} succeeds.`:'Still too short for this outage: the client gives up. Long outages need a circuit breaker.')};
+$('base').oninput=$('rec').oninput=boDraw;
+
+/* jitter: 1000 clients, 3 retries, full jitter */
+let clients=[];
+const roll=()=>clients=Array.from({length:1000},()=>{let t=0;return[1,2,4].map(c=>t+=Math.random()*c)});
+const jiDraw=()=>{const s=$('jiSvg'),w=Math.max(280,s.clientWidth||700),h=342,L=12,N=30,bw=(w-2*L)/N;
+  const bin=ts=>{const a=Array(N).fill(0);ts.forEach(t=>a[Math.min(N-1,Math.floor(t/.25))]++);return a};
+  const a=bin(Array(1000).fill([1,3,7]).flat()),b=bin(clients.flat());let g='';
+  [[a,'Backoff only','--red',152],[b,'Backoff with jitter','--green',312]].forEach(([v,n,c,y])=>{const p=Math.max(...v);
+    g+=T(w-L,y-126,`${n}: peak ${p.toLocaleString('en')}`,'b','end')+v.map((q,i)=>`<rect x="${L+i*bw+1}" y="${y-q/1000*118}" width="${bw-2}" height="${q/1000*118}" fill="var(${c})"/>`).join('')+`<path d="M${L} ${y}H${w-L}" stroke="var(--ink)" stroke-width="2"/>`});
+  for(let t=0;t<=6;t+=2)g+=T(L+t*4*bw,h-10,t+' s','s',t?'middle':'start');
+  s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.innerHTML=g;
+  $('jiSay').textContent=`Both send the same 3,000 retries. The busiest quarter second drops from 1,000 requests to ${Math.max(...b)}.`};
+roll();$('jiGo').onclick=()=>{roll();jiDraw()};
+
+/* circuit breaker */
+let cb;const cbNew=()=>cb={st:'closed',win:[],good:0,calls:[],msg:'Healthy. Calls go straight through.'};
+const down=()=>$('cbDown').getAttribute('aria-pressed')==='true';
+const cbDraw=()=>{const box=(k,x,y,t,u,c)=>{const on=cb.st===k;return`<rect x="${x}" y="${y}" width="170" height="70" rx="35" fill="var(${on?c:'--bg'})" stroke="var(${c})" stroke-width="6"/><text x="${x+85}" y="${y+31}" class="b" text-anchor="middle" style="${on?'fill:'+(c==='--amber'?'#0c0f14':'light-dark(#fff,#0e1116)'):''}">${t}</text><text x="${x+85}" y="${y+51}" text-anchor="middle" style="${on?'fill:'+(c==='--amber'?'#0c0f14':'light-dark(#fff,#0e1116)'):''}">${u}</text>`};
+  $('cbSvg').innerHTML=`<defs><marker id="cm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+  <g fill="none" stroke-width="5"><path d="M202 60H546" stroke="var(--red)" marker-end="url(#cm)"/><path d="M610 98V160L576 194H474" stroke="var(--amber)" marker-end="url(#cm)"/><path d="M474 218H590L660 148V104" stroke="var(--red)" marker-end="url(#cm)"/><path d="M290 206H172L112 146V104" stroke="var(--green)" marker-end="url(#cm)"/></g>
+  ${T(374,48,'5 of the last 10 calls failed','','middle')}${T(600,136,'30 s pass','','end')}${T(566,240,'a test call fails','','middle')}${T(196,232,'3 test calls work','','middle')}
+  ${box('closed',28,26,'Closed','calls go through','--green')}${box('open',556,26,'Open','calls refused','--red')}${box('half',296,172,'Half-open','a few test calls','--amber')}`;
+  $('cbSay').textContent=cb.msg;$('cbCalls').innerHTML=cb.calls.slice(-40).map(c=>`<i class="${c}"></i>`).join('')};
+const send=()=>{const bad=down();
+  if(cb.st==='open'){cb.calls.push('x');cb.msg='Refused at once. No thread waits, and the service gets some peace.';return}
+  cb.calls.push(bad?'f':'');
+  if(cb.st==='half'){if(bad){cb.st='open';cb.good=0;cb.msg='The test call failed. Open again for another 30 s.'}else if(++cb.good>=3){cb.st='closed';cb.win=[];cb.good=0;cb.msg='3 test calls worked. Closed again, back to normal.'}else cb.msg=`Test call ${cb.good} of 3 worked.`;return}
+  cb.win=[...cb.win,bad].slice(-10);const f=cb.win.filter(Boolean).length;
+  if(f>=5){cb.st='open';cb.msg='Too many failures. The breaker opens.'}else cb.msg=bad?`The call failed: ${f} of the last ${cb.win.length}.`:'The call worked.'};
+$('cbSend').onclick=()=>{send();cbDraw()};$('cbFive').onclick=()=>{for(let i=0;i<5;i++)send();cbDraw()};
+$('cbDown').onclick=()=>{$('cbDown').setAttribute('aria-pressed',!down());cb.msg=down()?'The service just went down. The breaker doesn’t know yet: send some calls.':'The service is back. The breaker only finds out by testing it.';cbDraw()};
+$('cbWait').onclick=()=>{if(cb.st==='open'){cb.st='half';cb.good=0;cb.msg='Time to test the service with a few calls, not the full traffic.'}else cb.msg='Waiting only matters while the breaker is open.';cbDraw()};
+$('cbReset').onclick=()=>{$('cbDown').setAttribute('aria-pressed','false');cbNew();cbDraw()};cbNew();cbDraw();
+
+/* fallbacks */
+const fb=[['Reviews down',1],['Recommendations down',1],['Currency down',0],['Fallbacks on',1]];
+const fbDraw=()=>{$('fbCtl').innerHTML=fb.map((f,i)=>`<button data-i="${i}" aria-pressed="${!!f[1]}">${f[0]}</button>`).join('');
+  const [r,c,x,on]=fb.map(f=>f[1]),dead=!on&&(r||c||x);
+  $('shop').innerHTML=dead?`<div class="shop dead"><div><p class="big bad">Something went wrong</p><p>One helper service failed and took the whole page with it. Nobody can buy the lamp.</p></div></div>`:
+  `<div class="shop"><div class="photo"><svg viewBox="0 0 120 140" style="max-width:130px" aria-hidden="true"><path d="M38 20H82L104 72H16Z" fill="var(--amber)"/><path d="M60 72V122" stroke="var(--ink)" stroke-width="6"/><path d="M34 124H86" stroke="var(--ink)" stroke-width="8"/></svg></div><div><h3>Desk lamp</h3><p class="big">₹1,200</p><div class="slot">${x?'About $14, rate from yesterday <b>(cached rate)</b>':'$14.10 at today’s rate'}</div><div class="slot">${r?'<b>Reviews section left out</b>':'★★★★☆ from 212 reviews'}</div><div class="slot">${c?'Best sellers: mug, notebook, pen <b>(generic list)</b>':'Picked for you: lamp shade, warm bulb, cable tidy'}</div><div class="slot"><b class="ok">Add to cart still works</b></div></div></div>`};
+$('fbCtl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.i;fb[i][1]=fb[i][1]?0:1;fbDraw();$('fbCtl').children[i].focus()};fbDraw();
+
+/* redundancy */
+const boxes=(id,n,name,say,out,on)=>{const dead=new Set(on),d=()=>{$(id).innerHTML=Array.from({length:n},(_,i)=>`<button data-i="${i}" aria-pressed="${dead.has(i)}">${name} ${i+1}<br>${dead.has(i)?'down':'up'}</button>`).join('');$(out).textContent=say(n-dead.size)};
+  $(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;dead.has(i)?dead.delete(i):dead.add(i);d();$(id).children[i].focus()};d()};
+boxes('reps',3,'Copy',u=>u?`All users are served. Each working copy takes ${Math.round(100/u)}% of the traffic.`:'No copies left. Everyone is down.','repSay',[1]);
+boxes('shards',4,'Shard',u=>u===4?'All users are served.':`${(4-u)*25}% of users are affected. The rest notice nothing.`,'shSay',[2]);
+
+const ro=new ResizeObserver(()=>requestAnimationFrame(()=>{toDraw();boDraw();jiDraw()}));ro.observe(document.querySelector('main'));toDraw();boDraw();jiDraw();
+}
+</script>
+</body>
+</html>
