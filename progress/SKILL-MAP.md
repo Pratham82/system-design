@@ -18,7 +18,7 @@ How well I know each topic. `/learn` and `/mock` read it, and `/wrap-up` updates
 | Databases | – | |
 | Indexes | – | |
 | Distributed messaging | – | |
-| Resilience and error handling | 1 | 2026-12-27 |
+| Resilience and error handling | 0 | 2026-12-28 |
 | Running a system design interview | – | |
 | Low-level design | – | |
 
@@ -27,3 +27,4 @@ How well I know each topic. `/learn` and `/mock` read it, and `/wrap-up` updates
 One line per check: `YYYY-MM-DD, topic: what happened (on my own / with help / diagnostic / review pass / review fail)`
 
 - 2026-12-27, Resilience and error handling: diagnostic, weak. Named server down, slow DB, CORS, failing downstream. Missed network and timeout failures. Retry storm arithmetic and idempotency keys needed hints. Race and crash-recovery edge cases needed hints. Started timeouts at level 1 (explained, not yet checked).
+- 2026-12-28, Resilience and error handling: review fail, level 1 to 0. Timeouts: missed that a timeout frees threads, then worked out the 80 × 3 = 240 overflow on his own. Idempotency: called a new key per retry safe, fixed it after a hint. One key per order (not per success) was explained. Browser storage for refresh came after a hint.
